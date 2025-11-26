@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>PvZ2 Plants — Internal Names & IDs</title>
+<style>
+  :root{
+    --bg:#0f1724; --card:#0b1220; --muted:#98a0b3; --text:#e6eef8;
+    --accent:#ffd166; --gold-glow:0 6px 18px rgba(255,209,102,0.12);
+    --glass: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  }
+  [data-theme="light"]{
+    --bg:#f6f8fb; --card:#ffffff; --muted:#536175; --text:#0b1724; --accent:#b37a00; --gold-glow:0 6px 18px rgba(179,122,0,0.08);
+  }
+
+  html,body{height:100%;}
+  body{
+    margin:0; background:radial-gradient(1200px 600px at 10% 10%, rgba(255,209,102,0.03), transparent),
+           linear-gradient(180deg, rgba(255,255,255,0.02), transparent), var(--bg);
+    color:var(--text); -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
+    display:flex; align-items:center; justify-content:center; padding:28px;
+  }
+
+  .wrap{
+    width:100%; max-width:1150px; background:var(--card); border-radius:14px; padding:18px;
+    box-shadow: var(--gold-glow), 0 8px 30px rgba(2,6,23,0.6); backdrop-filter: blur(6px); border:1px solid rgba(255,255,255,0.02);
+  }
+
+  header{display:flex; gap:12px; align-items:center; justify-content:space-between; margin-bottom:12px;}
+  .title{
+    display:flex; gap:12px; align-items:center;
+  }
+  .logo{
+    width:56px; height:56px; border-radius:10px; display:grid; place-items:center;
+    background:linear-gradient(135deg,var(--accent), #ffb84d); box-shadow:0 6px 18px rgba(0,0,0,0.18);
+    color:#061427; font-weight:700; font-size:18px;
+  }
+  h1{font-size:18px; margin:0;}
+  p.sub{margin:0; color:var(--muted); font-size:12px;}
+
+  .controls{display:flex; gap:8px; align-items:center;}
+  .search{
+    display:flex; align-items:center; gap:8px; background:var(--glass); padding:8px 12px; border-radius:10px;
+    border:1px solid rgba(255,255,255,0.02);
+  }
+  .search input{
+    background:transparent; border:0; outline:0; color:var(--text); width:240px; font-size:14px;
+  }
+
+  .btn{
+    padding:8px 12px; border-radius:10px; border:0; cursor:pointer; font-weight:600; font-size:13px;
+    box-shadow:var(--gold-glow); background:linear-gradient(180deg,var(--accent), #ffb84d); color:#061427;
+  }
+  .btn.ghost{
+    background:transparent; color:var(--muted); box-shadow:none; border:1px solid rgba(255,255,255,0.03);
+  }
+  .toggle{
+    display:inline-flex; gap:8px; align-items:center; padding:6px; border-radius:999px; background:rgba(255,255,255,0.02);
+  }
+
+  table{width:100%; border-collapse:collapse; margin-top:12px; table-layout:fixed;}
+  thead th{
+    text-align:left; font-size:12px; color:var(--muted); padding:12px; position:sticky; top:0; backdrop-filter:blur(4px);
+    background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.00));
+  }
+  tbody td{padding:12px; border-top:1px dashed rgba(255,255,255,0.02); font-size:14px; color:var(--text); vertical-align:middle; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  td.id{width:76px; color:var(--muted); font-weight:600;}
+  td.internal{width:220px;}
+  td.actions{width:140px; text-align:right;}
+
+  .copy-btn{
+    display:inline-flex; align-items:center; gap:8px; padding:8px 10px; border-radius:8px; cursor:pointer;
+    background:transparent; border:1px solid rgba(255,255,255,0.03); color:var(--text); font-weight:700;
+    transition:transform .14s ease, box-shadow .14s ease;
+  }
+  .copy-btn:active{transform:scale(.98);}
+
+  .small{font-size:12px; color:var(--muted)}
+
+  .toast{
+    position:fixed; right:22px; bottom:22px; background:#061427; color:var(--text); padding:10px 14px; border-radius:10px;
+    box-shadow:0 10px 30px rgba(2,6,23,0.6); z-index:999; opacity:0; transform:translateY(10px); transition:all .28s ease;
+  }
+  .toast.show{opacity:1; transform:translateY(0);}
+
+  .footer{display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:12px; color:var(--muted); font-size:13px;}
+  .chip{display:inline-flex; gap:8px; align-items:center; padding:6px 10px; border-radius:999px; background:rgba(255,255,255,0.02); font-weight:600; color:var(--muted);}
+
+  /* responsive */
+  @media (max-width:820px){
+    .search input{width:120px;}
+    td.internal{width:160px;}
+    .controls{flex-wrap:wrap; gap:6px;}
+  }
+
+  /* subtle row hover */
+  tbody tr{transition:background .12s ease, transform .12s ease;}
+  tbody tr:hover{background:linear-gradient(90deg, rgba(255,255,255,0.01), rgba(255,255,255,0.00)); transform:translateY(-2px);}
+</style>
+</head>
+<body data-theme="dark">
+<div class="wrap" role="main" aria-label="PvZ2 Plants Internal Names">
+  <header>
+    <div class="title">
+      <div class="logo">PvZ2</div>
+      <div>
+        <h1>Plants vs. Zombies 2 — Internal Names & IDs</h1>
+        <p class="sub">Click <strong>Copy</strong> to copy the internal name. Data is downloadable as JSON.</p>
+      </div>
+    </div>
+
+    <div class="controls" aria-hidden="false">
+      <div class="search" role="search" aria-label="Search plants">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden><path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <input id="q" placeholder="Search name, internal name or id..." />
+      </div>
+
+      <button class="btn" id="download">Download JSON</button>
+
+      <div class="toggle" title="Theme">
+        <label style="display:flex;gap:8px;align-items:center">
+          <input id="themeToggle" type="checkbox" />
+          <span class="small">Light</span>
+        </label>
+      </div>
+    </div>
+  </header>
+
+  <div style="overflow:auto; max-height:64vh;">
+    <table id="plantsTable" aria-label="Plants table">
+      <thead>
+        <tr>
+          <th style="width:64px">#</th>
+          <th>Name</th>
+          <th class="internal">Internal Name</th>
+          <th class="id">ID</th>
+          <th class="actions"></th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <div class="footer">
+    <div class="chip">Total: <span id="total">0</span></div>
+    <div class="small">Made by Luvtime125</div>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite">Copied!</div>
+
+<script>
+/* data */
+const plants = [
+  {"Order":1, "Name":"Sunflower", "InternalName":"sunflower", "InternalID":1},
+  {"Order":2, "Name":"Peashooter", "InternalName":"peashooter", "InternalID":2},
+  {"Order":3, "Name":"Wall-nut", "InternalName":"wallnut", "InternalID":3},
+  {"Order":4, "Name":"Potato Mine", "InternalName":"potatomine", "InternalID":13},
+  {"Order":5, "Name":"Bloomerang", "InternalName":"bloomerang", "InternalID":27},
+  {"Order":6, "Name":"Cabbage-pult", "InternalName":"cabbagepult", "InternalID":6},
+  {"Order":7, "Name":"Iceberg Lettuce", "InternalName":"iceburg", "InternalID":11},
+  {"Order":8, "Name":"Grave Buster", "InternalName":"gravebuster", "InternalID":10},
+  {"Order":9, "Name":"Twin Sunflower", "InternalName":"twinsunflower", "InternalID":35},
+  {"Order":10, "Name":"Bonk Choy", "InternalName":"bonkchoy", "InternalID":5},
+  {"Order":11, "Name":"Repeater", "InternalName":"repeater", "InternalID":14},
+  {"Order":12, "Name":"Snow Pea", "InternalName":"snowpea", "InternalID":21},
+  {"Order":13, "Name":"Kernel-pult", "InternalName":"kernelpult", "InternalID":19},
+  {"Order":14, "Name":"Snapdragon", "InternalName":"snapdragon", "InternalID":15},
+  {"Order":15, "Name":"Power Lily", "InternalName":"powerlily", "InternalID":38},
+  {"Order":16, "Name":"Spikeweed", "InternalName":"spikeweed", "InternalID":16},
+  {"Order":17, "Name":"Coconut Cannon", "InternalName":"coconutcannon", "InternalID":9},
+  {"Order":18, "Name":"Cherry Bomb", "InternalName":"cherry_bomb", "InternalID":8},
+  {"Order":19, "Name":"Spring Bean", "InternalName":"springbean", "InternalID":20},
+  {"Order":20, "Name":"Spikerock", "InternalName":"spikerock", "InternalID":37},
+  {"Order":21, "Name":"Threepeater", "InternalName":"threepeater", "InternalID":17},
+  {"Order":22, "Name":"Squash", "InternalName":"squash", "InternalID":39},
+  {"Order":23, "Name":"Split Pea", "InternalName":"splitpea", "InternalID":23},
+  {"Order":24, "Name":"Chili Bean", "InternalName":"chilibean", "InternalID":22},
+  {"Order":25, "Name":"Torchwood", "InternalName":"torchwood", "InternalID":18},
+  {"Order":26, "Name":"Lightning Reed", "InternalName":"lightningreed", "InternalID":24},
+  {"Order":27, "Name":"Tall-nut", "InternalName":"tallnut", "InternalID":4},
+  {"Order":28, "Name":"Jalapeno", "InternalName":"jalapeno", "InternalID":33},
+  {"Order":29, "Name":"Pea Pod", "InternalName":"peapod", "InternalID":25},
+  {"Order":30, "Name":"Melon-pult", "InternalName":"melonpult", "InternalID":7},
+  {"Order":31, "Name":"Winter Melon", "InternalName":"wintermelon", "InternalID":34},
+  {"Order":32, "Name":"Imitater", "InternalName":"imitater", "InternalID":32},
+  {"Order":33, "Name":"Marigold", "InternalName":"marigold", "InternalID":36},
+  {"Order":34, "Name":"Laser Bean", "InternalName":"laser_bean", "InternalID":12},
+  {"Order":35, "Name":"Blover", "InternalName":"blover", "InternalID":30},
+  {"Order":36, "Name":"Citron", "InternalName":"citron", "InternalID":40},
+  {"Order":37, "Name":"E.M.Peach", "InternalName":"empea", "InternalID":29},
+  {"Order":38, "Name":"Starfruit", "InternalName":"starfruit", "InternalID":31},
+  {"Order":39, "Name":"Infi-nut", "InternalName":"holonut", "InternalID":28},
+  {"Order":40, "Name":"Magnifying Grass", "InternalName":"magnifyinggrass", "InternalID":26},
+  {"Order":41, "Name":"Tile Turnip", "InternalName":"powerplant", "InternalID":41},
+  {"Order":42, "Name":"Hypno-shroom", "InternalName":"hypnoshroom", "InternalID":52},
+  {"Order":43, "Name":"Sun-shroom", "InternalName":"sunshroom", "InternalID":42},
+  {"Order":44, "Name":"Puff-shroom", "InternalName":"puffshroom", "InternalID":44},
+  {"Order":45, "Name":"Fume-shroom", "InternalName":"fumeshroom", "InternalID":55},
+  {"Order":46, "Name":"Sun Bean", "InternalName":"sunbean", "InternalID":50},
+  {"Order":47, "Name":"Pea-nut", "InternalName":"peanut", "InternalID":54},
+  {"Order":48, "Name":"Magnet-shroom", "InternalName":"magnetshroom", "InternalID":51},
+  {"Order":49, "Name":"Chomper", "InternalName":"chomper", "InternalID":63},
+  {"Order":50, "Name":"Lily Pad", "InternalName":"lilypad", "InternalID":58},
+  {"Order":51, "Name":"Tangle Kelp", "InternalName":"tanglekelp", "InternalID":61},
+  {"Order":52, "Name":"Bowling Bulb", "InternalName":"bowlingbulb", "InternalID":59},
+  {"Order":53, "Name":"Homing Thistle", "InternalName":"homingthistle", "InternalID":62},
+  {"Order":54, "Name":"Guacodile", "InternalName":"guacodile", "InternalID":64},
+  {"Order":55, "Name":"Banana Launcher", "InternalName":"banana", "InternalID":60},
+  {"Order":56, "Name":"Ghost Pepper", "InternalName":"ghostpepper", "InternalID":65},
+  {"Order":57, "Name":"Sweet Potato", "InternalName":"sweetpotato", "InternalID":66},
+  {"Order":58, "Name":"Sap-fling", "InternalName":"sapfling", "InternalID":67},
+  {"Order":59, "Name":"Hurrikale", "InternalName":"hurrikale", "InternalID":68},
+  {"Order":60, "Name":"Hot Potato", "InternalName":"hotpotato", "InternalID":72},
+  {"Order":61, "Name":"Pepper-pult", "InternalName":"pepperpult", "InternalID":71},
+  {"Order":62, "Name":"Chard Guard", "InternalName":"chardguard", "InternalID":70},
+  {"Order":63, "Name":"Fire Peashooter", "InternalName":"firepeashooter", "InternalID":53},
+  {"Order":64, "Name":"Stunion", "InternalName":"stunion", "InternalID":74},
+  {"Order":65, "Name":"Rotobaga", "InternalName":"xshot", "InternalID":69},
+  {"Order":66, "Name":"Dandelion", "InternalName":"dandelion", "InternalID":76},
+  {"Order":67, "Name":"Lava Guava", "InternalName":"lavaguava", "InternalID":82},
+  {"Order":68, "Name":"Red Stinger", "InternalName":"redstinger", "InternalID":78},
+  {"Order":69, "Name":"A.K.E.E.", "InternalName":"akee", "InternalID":81},
+  {"Order":70, "Name":"Endurian", "InternalName":"endurian", "InternalID":84},
+  {"Order":71, "Name":"Toadstool", "InternalName":"toadstool", "InternalID":83},
+  {"Order":72, "Name":"Stallia", "InternalName":"stallia", "InternalID":85},
+  {"Order":73, "Name":"Gold Leaf", "InternalName":"goldleaf", "InternalID":79},
+  {"Order":74, "Name":"Strawburst", "InternalName":"strawburst", "InternalID":86},
+  {"Order":75, "Name":"Cactus", "InternalName":"cactus", "InternalID":87},
+  {"Order":76, "Name":"Phat Beet", "InternalName":"phatbeet", "InternalID":88},
+  {"Order":77, "Name":"Celery Stalker", "InternalName":"celerystalker", "InternalID":90},
+  {"Order":78, "Name":"Thyme Warp", "InternalName":"thymewarp", "InternalID":89},
+  {"Order":79, "Name":"Electric Blueberry", "InternalName":"electricblueberry", "InternalID":91},
+  {"Order":80, "Name":"Garlic", "InternalName":"garlic", "InternalID":93},
+  {"Order":81, "Name":"Spore-shroom", "InternalName":"sporeshroom", "InternalID":92},
+  {"Order":82, "Name":"Intensive Carrot", "InternalName":"intensivecarrot", "InternalID":94},
+  {"Order":83, "Name":"Jack O' Lantern", "InternalName":"jackolantern", "InternalID":95},
+  {"Order":84, "Name":"Grapeshot", "InternalName":"grapeshot", "InternalID":97},
+  {"Order":85, "Name":"Primal Peashooter", "InternalName":"primalpeashooter", "InternalID":96},
+  {"Order":86, "Name":"Primal Wall-nut", "InternalName":"primalwallnut", "InternalID":98},
+  {"Order":87, "Name":"Perfume-shroom", "InternalName":"perfumeshroom", "InternalID":100},
+  {"Order":88, "Name":"Cold Snapdragon", "InternalName":"coldsnapdragon", "InternalID":99},
+  {"Order":89, "Name":"Primal Sunflower", "InternalName":"primalsunflower", "InternalID":101},
+  {"Order":90, "Name":"Primal Potato Mine", "InternalName":"primalpotatomine", "InternalID":102},
+  {"Order":91, "Name":"Shrinking Violet", "InternalName":"shrinkingviolet", "InternalID":103},
+  {"Order":92, "Name":"Moonflower", "InternalName":"moonflower", "InternalID":104},
+  {"Order":93, "Name":"Nightshade", "InternalName":"nightshade", "InternalID":105},
+  {"Order":94, "Name":"Shadow-shroom", "InternalName":"shadowshroom", "InternalID":106},
+  {"Order":95, "Name":"Blooming Heart", "InternalName":"bloominghearts", "InternalID":107},
+  {"Order":96, "Name":"Dusk Lobber", "InternalName":"dusklobber", "InternalID":110},
+  {"Order":97, "Name":"Escape Root", "InternalName":"escaperoot", "InternalID":108},
+  {"Order":98, "Name":"Grimrose", "InternalName":"grimrose", "InternalID":109},
+  {"Order":99, "Name":"Gold Bloom", "InternalName":"goldbloom", "InternalID":111},
+  {"Order":100, "Name":"Electric Currant", "InternalName":"electriccurrant", "InternalID":112},
+  {"Order":101, "Name":"Wasabi Whip", "InternalName":"wasabiwhip", "InternalID":114},
+  {"Order":102, "Name":"Explode-O-Nut", "InternalName":"explodeonut", "InternalID":115},
+  {"Order":103, "Name":"Kiwibeast", "InternalName":"kiwibeast", "InternalID":116},
+  {"Order":104, "Name":"Aloe", "InternalName":"aloe", "InternalID":113},
+  {"Order":105, "Name":"Apple Mortar", "InternalName":"applemortar", "InternalID":117},
+  {"Order":106, "Name":"Bombegranate", "InternalName":"bombegranate", "InternalID":118},
+  {"Order":107, "Name":"Witch Hazel", "InternalName":"witchhazel", "InternalID":121},
+  {"Order":108, "Name":"Parsnip", "InternalName":"parsnip", "InternalID":120},
+  {"Order":109, "Name":"Missile Toe", "InternalName":"missiletoe", "InternalID":119},
+  {"Order":110, "Name":"Hot Date", "InternalName":"hotdate", "InternalID":122},
+  {"Order":111, "Name":"Caulipower", "InternalName":"caulipower", "InternalID":123},
+  {"Order":112, "Name":"Solar Tomato", "InternalName":"solartomato", "InternalID":124},
+  {"Order":113, "Name":"Electric Peashooter", "InternalName":"electricpeashooter", "InternalID":125},
+  {"Order":114, "Name":"Holly Barrier", "InternalName":"hollyknight", "InternalID":126},
+  {"Order":115, "Name":"Fila-mint", "InternalName":"filamint", "InternalID":129},
+  {"Order":116, "Name":"Pepper-mint", "InternalName":"peppermint", "InternalID":130},
+  {"Order":117, "Name":"Winter-mint", "InternalName":"wintermint", "InternalID":131},
+  {"Order":118, "Name":"Enlighten-mint", "InternalName":"enlightenmint", "InternalID":132},
+  {"Order":119, "Name":"Reinforce-mint", "InternalName":"reinforcemint", "InternalID":133},
+  {"Order":120, "Name":"Bombard-mint", "InternalName":"bombardmint", "InternalID":134},
+  {"Order":121, "Name":"Ail-mint", "InternalName":"ailmint", "InternalID":135},
+  {"Order":122, "Name":"Enchant-mint", "InternalName":"enchantmint", "InternalID":136},
+  {"Order":123, "Name":"Contain-mint", "InternalName":"containmint", "InternalID":137},
+  {"Order":124, "Name":"Enforce-mint", "InternalName":"enforcemint", "InternalID":138},
+  {"Order":125, "Name":"Arma-mint", "InternalName":"armamint", "InternalID":139},
+  {"Order":126, "Name":"Conceal-mint", "InternalName":"concealmint", "InternalID":140},
+  {"Order":127, "Name":"Spear-mint", "InternalName":"spearmint", "InternalID":141},
+  {"Order":128, "Name":"Appease-mint", "InternalName":"appeasemint", "InternalID":145},
+  {"Order":129, "Name":"Shadow Peashooter", "InternalName":"shadowpeashooter", "InternalID":142},
+  {"Order":130, "Name":"Goo Peashooter", "InternalName":"poisonpeashooter", "InternalID":143},
+  {"Order":131, "Name":"Sling Pea", "InternalName":"slingpea", "InternalID":144},
+  {"Order":132, "Name":"Snap Pea", "InternalName":"snappea", "InternalID":147},
+  {"Order":133, "Name":"Zoybean Pod", "InternalName":"zoybeanpod", "InternalID":149},
+  {"Order":134, "Name":"Electrici-tea", "InternalName":"electricitea", "InternalID":152},
+  {"Order":135, "Name":"Dazey Chain", "InternalName":"dazeychain", "InternalID":150},
+  {"Order":136, "Name":"Blastberry Vine", "InternalName":"blastberry", "InternalID":151},
+  {"Order":137, "Name":"Pokra", "InternalName":"pokra", "InternalID":154},
+  {"Order":138, "Name":"Imp Pear", "InternalName":"imppear", "InternalID":153},
+  {"Order":139, "Name":"Pumpkin", "InternalName":"pumpkin", "InternalID":157},
+  {"Order":140, "Name":"Pyre Vine", "InternalName":"pyrevine", "InternalID":156},
+  {"Order":141, "Name":"Ice Bloom", "InternalName":"icebloom", "InternalID":155},
+  {"Order":142, "Name":"Dartichoke", "InternalName":"dartichoke", "InternalID":159},
+  {"Order":143, "Name":"Ultomato", "InternalName":"ultomato", "InternalID":158},
+  {"Order":144, "Name":"Gumnut", "InternalName":"gumnut", "InternalID":160},
+  {"Order":145, "Name":"Shine Vine", "InternalName":"shinevine", "InternalID":161},
+  {"Order":146, "Name":"Tumbleweed", "InternalName":"tumbleweed", "InternalID":162},
+  {"Order":147, "Name":"Puffball", "InternalName":"puffball", "InternalID":163},
+  {"Order":148, "Name":"Olive Pit", "InternalName":"olivepit", "InternalID":164},
+  {"Order":149, "Name":"Explode-o-Vine", "InternalName":"explodeovine", "InternalID":166},
+  {"Order":150, "Name":"Murkadamia Nut", "InternalName":"murkadamia", "InternalID":165},
+  {"Order":151, "Name":"Turkey-pult", "InternalName":"turkeypult", "InternalID":167},
+  {"Order":152, "Name":"Headbutter Lettuce", "InternalName":"headbutter", "InternalID":168},
+  {"Order":153, "Name":"Boingsetta", "InternalName":"boingsetta", "InternalID":169},
+  {"Order":154, "Name":"Stickybomb Rice", "InternalName":"stickybombrice", "InternalID":170},
+  {"Order":155, "Name":"Hocus Crocus", "InternalName":"hocus", "InternalID":171},
+  {"Order":156, "Name":"Gloom Vine", "InternalName":"gloomvine", "InternalID":172},
+  {"Order":157, "Name":"Draftodil", "InternalName":"draftodil", "InternalID":173},
+  {"Order":158, "Name":"Boom Balloon Flower", "InternalName":"boomflower", "InternalID":174},
+  {"Order":159, "Name":"Pea Vine", "InternalName":"pvine", "InternalID":175},
+  {"Order":160, "Name":"Inferno", "InternalName":"inferno", "InternalID":176},
+  {"Order":161, "Name":"Solar Sage", "InternalName":"solarsage", "InternalID":177},
+  {"Order":162, "Name":"Power Vine", "InternalName":"powervine", "InternalID":178},
+  {"Order":163, "Name":"Noctarine", "InternalName":"noctarine", "InternalID":179},
+  {"Order":164, "Name":"Heath Seeker", "InternalName":"heathseeker", "InternalID":181},
+  {"Order":165, "Name":"Iceweed", "InternalName":"iceweed", "InternalID":182},
+  {"Order":166, "Name":"Tiger Grass", "InternalName":"tigergrass", "InternalID":183},
+  {"Order":167, "Name":"Teleportato Mine", "InternalName":"teleportatomine", "InternalID":184},
+  {"Order":168, "Name":"Blockoli", "InternalName":"blockoli", "InternalID":186},
+  {"Order":169, "Name":"Buttercup", "InternalName":"buttercup", "InternalID":185},
+  {"Order":170, "Name":"Bramble Bush", "InternalName":"bramblebush", "InternalID":187},
+  {"Order":171, "Name":"Rhubarbarian", "InternalName":"rhubarbarian", "InternalID":188},
+  {"Order":172, "Name":"Mega Gatling Pea", "InternalName":"megagatling", "InternalID":189},
+  {"Order":173, "Name":"Levitater", "InternalName":"levitater", "InternalID":190},
+  {"Order":174, "Name":"Tomb Tangler", "InternalName":"tombtangler", "InternalID":191},
+  {"Order":175, "Name":"Vamporcini", "InternalName":"vamporcini", "InternalID":192},
+  {"Order":176, "Name":"Meteor Flower", "InternalName":"meteorflower", "InternalID":193},
+  {"Order":177, "Name":"Chilly Pepper", "InternalName":"chillypepper", "InternalID":194},
+  {"Order":178, "Name":"Bun Chi", "InternalName":"waterrabbit", "InternalID":195},
+  {"Order":179, "Name":"Bzzz Button", "InternalName":"buzzbutton", "InternalID":196},
+  {"Order":180, "Name":"BoomBerry", "InternalName":"boomberry", "InternalID":197},
+  {"Order":181, "Name":"SeaFlora", "InternalName":"seaflora", "InternalID":199},
+  {"Order":182, "Name":"MayBee", "InternalName":"maybee", "InternalID":200},
+  {"Order":183, "Name":"Scaredy-shroom", "InternalName":"scaredyshroom", "InternalID":202},
+  {"Order":184, "Name":"Bamboo Spartan", "InternalName":"bamboospartan", "InternalID":201},
+  {"Order":185, "Name":"Sundew Tangler", "InternalName":"sundewtangler", "InternalID":203},
+  {"Order":186, "Name":"Bean Sprout", "InternalName":"beansprout", "InternalID":204},
+  {"Order":187, "Name":"Nightcap", "InternalName":"nightcap", "InternalID":198},
+  {"Order":188, "Name":"Cran Jelly", "InternalName":"cranjelly", "InternalID":205},
+  {"Order":189, "Name":"Bud'uh Boom", "InternalName":"buduhboom", "InternalID":207},
+  {"Order":190, "Name":"Ice-shroom", "InternalName":"iceshroom", "InternalID":206},
+  {"Order":191, "Name":"Dragon Bruit", "InternalName":"dragonbruit", "InternalID":208},
+  {"Order":192, "Name":"Electric Peel", "InternalName":"electricpeel", "InternalID":210},
+  {"Order":193, "Name":"Sea-shroom", "InternalName":"seashroom", "InternalID":211},
+  {"Order":194, "Name":"Guard-shroom", "InternalName":"guardshroom", "InternalID":212},
+  {"Order":195, "Name":"Aqua Vine", "InternalName":"aquavine", "InternalID":214},
+  {"Order":196, "Name":"Mangofier", "InternalName":"mangofier", "InternalID":215},
+  {"Order":197, "Name":"Blast Spinner", "InternalName":"blastspinner", "InternalID":217},
+  {"Order":198, "Name":"Doom-shroom", "InternalName":"doomshroom", "InternalID":216},
+  {"Order":199, "Name":"Blaze Leaf", "InternalName":"blazeleaf", "InternalID":219},
+  {"Order":200, "Name":"Frost Bonnet", "InternalName":"frostbonnet", "InternalID":220},
+  {"Order":201, "Name":"Znake Lily", "InternalName":"znakelily", "InternalID":221},
+  {"Order":202, "Name":"Sweetheart Snare", "InternalName":"sweetheartsnare", "InternalID":222},
+  {"Order":203, "Name":"Hammeruit", "InternalName":"hammeruit", "InternalID":223},
+  {"Order":204, "Name":"Seashooter", "InternalName":"seashooter", "InternalID":225},
+  {"Order":205, "Name":"Corn-fetti Popper", "InternalName":"cornfetti", "InternalID":224},
+  {"Order":206, "Name":"Devour Bloom", "InternalName":"devourbloom", "InternalID":226},
+  {"Order":207, "Name":"Sour Shot", "InternalName":"sourshot", "InternalID":227},
+  {"Order":208, "Name":"Brain Stem", "InternalName":"brainstem", "InternalID":228},
+  {"Order":209, "Name":"Lemonaid", "InternalName":"lemonaid", "InternalID":229}
+];
+
+/* render */
+const tbody = document.querySelector('#plantsTable tbody');
+const totalEl = document.getElementById('total');
+function render(list){
+  tbody.innerHTML = '';
+  list.forEach(p=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${p.Order ?? ''}</td>
+      <td title="${escapeHtml(p.Name)}">${escapeHtml(p.Name)}</td>
+      <td class="internal" title="${escapeHtml(p.InternalName)}">${escapeHtml(p.InternalName)}</td>
+      <td class="id">${p.InternalID ?? ''}</td>
+      <td class="actions">
+        <button class="copy-btn" data-internal="${escapeHtml(p.InternalName)}" aria-label="Copy internal name">
+          Copy
+        </button>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+  totalEl.textContent = list.length;
+  attachCopyHandlers();
+}
+function escapeHtml(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+/* copy */
+const toast = document.getElementById('toast');
+let toastTimeout;
+function showToast(text){
+  toast.textContent = text;
+  toast.classList.add('show');
+  clearTimeout(toastTimeout);
+  toastTimeout = setTimeout(()=> toast.classList.remove('show'), 1800);
+}
+function attachCopyHandlers(){
+  document.querySelectorAll('.copy-btn').forEach(btn=>{
+    btn.onclick = async ()=> {
+      const v = btn.getAttribute('data-internal') || '';
+      try {
+        await navigator.clipboard.writeText(v);
+        showToast(`Copied: ${v}`);
+      } catch(e){
+        // fallback
+        const ta = document.createElement('textarea');
+        ta.value = v; document.body.appendChild(ta); ta.select();
+        document.execCommand('copy'); document.body.removeChild(ta);
+        showToast(`Copied: ${v}`);
+      }
+    };
+  });
+}
+
+/* search */
+const q = document.getElementById('q');
+q.addEventListener('input', ()=> {
+  const val = q.value.trim().toLowerCase();
+  if(!val){ render(plants); return; }
+  const filtered = plants.filter(p=>{
+    return (p.Name||'').toLowerCase().includes(val)
+        || (p.InternalName||'').toLowerCase().includes(val)
+        || String(p.InternalID||'').includes(val);
+  });
+  render(filtered);
+});
+
+/* download */
+document.getElementById('download').addEventListener('click', ()=>{
+  const blob = new Blob([JSON.stringify(plants, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'pvz2_plants_internal_names.json'; document.body.appendChild(a); a.click();
+  a.remove(); URL.revokeObjectURL(url);
+  showToast('JSON downloaded');
+});
+
+/* theme */
+const themeToggle = document.getElementById('themeToggle');
+const root = document.body;
+const savedTheme = localStorage.getItem('pvz2_theme') || 'dark';
+if(savedTheme === 'light'){ root.setAttribute('data-theme','light'); themeToggle.checked = true; }
+else { root.setAttribute('data-theme','dark'); themeToggle.checked = false; }
+themeToggle.addEventListener('change', ()=>{
+  const t = themeToggle.checked ? 'light' : 'dark';
+  root.setAttribute('data-theme', t);
+  localStorage.setItem('pvz2_theme', t);
+});
+
+/* keyboard: focus search on "/" */
+window.addEventListener('keydown', e=>{
+  if(e.key === '/') { e.preventDefault(); q.focus(); }
+});
+
+/* initial render */
+render(plants);
+</script>
+</body>
+</html>
